@@ -3,8 +3,8 @@
 Projet de portfolio : transformer un tableur en factures PDF, simuler puis tester
 leur envoi, suivre les impayés et afficher un dashboard Streamlit.
 
-**Phase 1 — Étape 1 : fondations prêtes pour validation.**
-Les traitements métier seront réalisés après validation de cette étape.
+**Phase 1 — Étape 2 : lecture et validation prêtes pour validation.**
+Les PDF et emails seront réalisés après validation de cette étape.
 Le projet est autonome dans `C:\Mes Projets\Dev_web\facturation-freelance`.
 
 ## Installer avec une seule commande
@@ -52,21 +52,117 @@ La version CSV équivalente est dans `data/factures_demo.csv` :
 UTF-8, séparateur `;`, décimales avec un point. Les colonnes et scénarios sont
 décrits dans [data/README.md](data/README.md).
 
+## Vérifier un tableur — étape 2
+
+Depuis le dossier du projet, contrôler le jeu valide :
+
+```powershell
+.\.venv\Scripts\python.exe -m facturation verifier data/factures_demo.xlsx
+```
+
+Résultat attendu : **18 factures valides, aucune ligne invalide**.
+Remplacer le chemin par `data/factures_demo.csv` pour contrôler le CSV.
+
+Pour voir les erreurs sur un exemple volontairement cassé :
+
+```powershell
+.\.venv\Scripts\python.exe -m facturation verifier data/factures_invalides.xlsx
+```
+
+Cet exemple contient **1 facture valide, 11 lignes invalides et 13 anomalies**.
+Le CSV équivalent est également fourni. Extrait du bilan :
+
+```text
+Factures valides : 1
+Lignes invalides : 11
+Ligne 3 | email : Email invalide : format attendu nom@domaine.test.
+Ligne 4 | montant_ht : Le montant HT doit être strictement positif.
+Ligne 5 | date_echeance : L'échéance ne peut pas précéder l'émission.
+```
+
+Chaque anomalie indique la ligne du tableau et la colonne à corriger.
+L'en-tête est la ligne 1 ; la première facture est la ligne 2. Le programme
+continue après une erreur et conserve séparément les factures utilisables.
+Il ne modifie aucun fichier et n'envoie aucun email.
+
+| Code de sortie | Signification |
+| --- | --- |
+| `0` | Toutes les factures sont valides. |
+| `1` | Des lignes sont à corriger ; ce résultat est attendu pour le fichier cassé. |
+| `2` | Fichier, en-têtes ou arguments inutilisables. |
+
+Pour un onglet portant un autre nom :
+
+```powershell
+.\.venv\Scripts\python.exe -m facturation verifier mon_fichier.xlsx --feuille "Mes factures"
+```
+
+La commande utilise le chemin fourni explicitement. Elle ne lit pas encore
+`INPUT_FILE` dans `.env` ; ce réglage est réservé au futur traitement complet.
+
+### Règles appliquées
+
+- Les 13 colonnes attendues doivent être présentes et leurs noms uniques.
+  Les colonnes supplémentaires, par exemple `notes`, sont ignorées.
+- Les coordonnées, la désignation et l'identifiant sont obligatoires.
+  Le format des emails ASCII usuels est contrôlé, sans vérifier l'existence
+  d'une boîte ou contacter de serveur.
+- Le montant HT est strictement positif avec deux décimales au maximum.
+  Le point ou la virgule décimale sont acceptés, sans séparateur de milliers.
+  Les montants deviennent des `Decimal`, sans arrondi silencieux.
+- Le taux de TVA est compris entre 0 et 100 ; `20` représente 20 %.
+- Les dates acceptées sont `AAAA-MM-JJ`, `JJ/MM/AAAA` ou des cellules de date Excel.
+  L'échéance et le paiement ne peuvent pas précéder l'émission.
+- Le statut doit être `à_envoyer`, `envoyée`, `payée` ou `en_retard`.
+  Une facture payée doit avoir une date de paiement ; les autres ne doivent pas
+  en avoir.
+- Le niveau de relance est un entier de 0 à 3, cohérent avec la présence d'une
+  date de relance. Une relance doit suivre l'échéance et ne pas suivre le paiement.
+  Une facture à envoyer ne peut pas avoir déjà été relancée.
+- Tous les exemplaires d'un identifiant en double sont exclus.
+  Les lignes entièrement vides sont ignorées sans décaler les numéros signalés.
+
+Les statuts ne sont pas recalculés selon la date du jour : le jeu de démonstration
+reste un instantané au 5 décembre 2026. Le calendrier J+3/J+15/J+30 sera implémenté
+à l'étape 5.
+
+### Organisation du code et tests
+
+`lecture.py` charge les données avec pandas ; `validation.py` applique les règles ;
+`modeles.py` définit les factures validées et le bilan ; `cli.py` affiche le résultat.
+Cette séparation permettra de réutiliser le même contrôle dans le futur dashboard.
+
+```powershell
+.\.venv\Scripts\python.exe -m pytest -q
+```
+
+Les tests couvrent les formats CSV/Excel, les erreurs de saisie, les doublons,
+les lignes vides, les fichiers cassés et les codes de sortie de la commande.
+Pour reconstruire volontairement les exemples invalides :
+
+```powershell
+.\.venv\Scripts\python.exe scripts/generer_demo_invalide.py
+```
+
 ## Organisation
 
 ```text
 facturation-freelance/
 ├── data/
-│   ├── factures_demo.xlsx     # Classeur prêt à ouvrir : 18 factures
+│   ├── factures_demo.xlsx     # 18 factures valides
 │   ├── factures_demo.csv      # Même jeu, lisible dans Git
+│   ├── factures_invalides.xlsx # Tableur volontairement cassé
+│   ├── factures_invalides.csv  # Même exemple en CSV
 │   └── README.md              # Colonnes et scénarios
 ├── templates/
 │   ├── facture/              # Modèle PDF à l'étape 3
 │   └── emails/               # Messages aux étapes 4 et 5
-├── src/facturation/           # Logique métier à partir de l'étape 2
+├── src/facturation/           # Modèles, lecture, validation et commande
 ├── app/                       # Dashboard à l'étape 7
-├── tests/                     # Tests ajoutés avec les traitements
-├── scripts/generer_demo.py    # Reconstruction volontaire du classeur depuis le CSV
+├── tests/                     # Validation, import et commande utilisateur
+├── scripts/
+│   ├── generer_demo.py        # Reconstruction du classeur valide
+│   └── generer_demo_invalide.py # Reconstruction des exemples cassés
 ├── installer.py               # Installation en une commande
 ├── config.example.env        # Configuration fictive versionnée
 ├── pyproject.toml
@@ -116,7 +212,7 @@ et relances : réimporter un ancien tableur ne devra pas effacer cet historique.
 délai moyen entre émission et paiement.
 
 Le CSV et le classeur sont deux formats du même jeu initial, pas deux fichiers
-synchronisés automatiquement. À l'étape 2, un seul fichier d'entrée sera choisi.
+synchronisés automatiquement. La commande contrôle un seul fichier choisi par son chemin.
 Pour reconstruire volontairement le classeur depuis le CSV après modification :
 
 ```powershell
@@ -141,5 +237,5 @@ Une validation de ta part sépare chaque étape.
 | 4 — Vitrine | 8. README et démo | Lancement en cinq minutes, captures et GIF/vidéo ; gain de temps chiffré avec méthode de mesure. |
 
 Les mentions françaises seront vérifiées sur des sources officielles à l'étape 3.
-Les modèles PDF et email, le dashboard et les tests métier ne sont pas encore
-implémentés. Aucun gain de temps n'est chiffré avant d'avoir mesuré un scénario.
+Les validations sont couvertes par les tests. Les modèles PDF et email ainsi que
+le dashboard ne sont pas encore implémentés. Aucun gain de temps n'est chiffré avant d'avoir mesuré un scénario.

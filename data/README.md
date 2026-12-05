@@ -64,10 +64,39 @@ attendus ; les relances seront implémentées et testées à l'étape 5.
 | DEMO-017 | Retard de 1 jour | Aucune avant J+3. |
 | DEMO-018 | Envoyée, montant avec centimes | Aucune. |
 
-Les 18 lignes sont volontairement valides. Le tableur cassé et les messages
-d'erreur font partie de l'étape 2.
+Les 18 lignes de ce jeu sont volontairement valides. Les fichiers invalides
+ci-dessous servent à montrer les messages de correction.
 
 Les versions CSV et Excel ne se synchronisent pas après modification.
 `scripts/generer_demo.py` reconstruit volontairement le classeur depuis le CSV.
 Conserver les futurs fichiers privés dans `data/local/`, ignoré par Git, et ne
 pas remplacer ce jeu versionné par des données réelles.
+
+## Exemple volontairement cassé — étape 2
+
+`factures_invalides.xlsx` et `factures_invalides.csv` sont réservés à la
+démonstration des erreurs. Les cellules concernées sont mises en évidence
+dans Excel. Le fichier contient 12 lignes de factures : **1 valide, 11 invalides**,
+pour **13 anomalies**.
+
+| Ligne du tableau | Anomalie attendue |
+| --- | --- |
+| 2 | Valide ; doit rester utilisable malgré les autres lignes incorrectes. |
+| 3 | Email sans arobase. |
+| 4 | Montant HT négatif. |
+| 5 | Échéance avant l'émission. |
+| 6 | Statut inconnu. |
+| 7 | Date impossible : 31 février. |
+| 8 | Client manquant. |
+| 9 | Facture payée sans date de paiement. |
+| 10 | Niveau de relance hors de l'intervalle 0–3. |
+| 11 | Trois anomalies : email, montant non numérique et TVA supérieure à 100. |
+| 12 et 13 | Même identifiant : les deux lignes doivent être exclues. |
+
+Commande : `.venv/Scripts/python.exe -m facturation verifier data/factures_invalides.xlsx`.
+Le code de sortie attendu est `1`, accompagné d'un bilan lisible sans trace technique.
+Aucun fichier source n'est modifié.
+
+La lecture accepte aussi les montants à virgule et les dates françaises
+`JJ/MM/AAAA`. Les exemples valides restent écrits avec le point décimal et
+les dates ISO pour faciliter leur lecture dans Git.
