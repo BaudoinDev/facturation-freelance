@@ -1,8 +1,8 @@
-# Dépendances applicatives ; versions exactes à figer après installation vérifiée.
-pandas>=2.2,<4
-openpyxl>=3.1,<4
-reportlab>=4,<5
-streamlit>=1.40,<2
-python-dotenv>=1,<2
+# Versions directes verifiees sous Windows avec Python 3.14.7.
+pandas==3.1.2
+openpyxl==3.1.5
+reportlab==4.5.1
+streamlit==1.68.0
+python-dotenv==1.2.4
 
 # smtplib, email, sqlite3 et decimal font partie de Python.

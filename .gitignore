@@ -27,3 +27,6 @@ runtime/
 *.sqlite3-wal
 *.sqlite3-shm
 *.sqlite3-journal
+
+# Fichiers temporaires crees par Excel.
+~$*.xlsx
