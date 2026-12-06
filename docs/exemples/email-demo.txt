@@ -1,0 +1,23 @@
+Email reçu par le serveur SMTP local
+De : facturation@atelier-demo.test
+À : reception@boite-locale.test
+Objet : [TEST] Votre facture FAC-2026-0001
+Pièce jointe : FAC-2026-0001.pdf (contenu vérifié)
+
+Bonjour Studio Nuage Démo,
+
+Vous trouverez en pièce jointe la facture FAC-2026-0001 pour la prestation suivante :
+Création d'une identité visuelle
+
+Montant HT : 800,00 €
+TVA : 160,00 €
+Total TTC : 960,00 €
+Date d'échéance : 04/01/2027
+
+Merci pour votre confiance.
+
+Atelier Démo — entreprise fictive
+facturation@atelier-demo.test
+
+Message de démonstration : les données et identifiants sont fictifs.
+Ce test ne demande aucun paiement.

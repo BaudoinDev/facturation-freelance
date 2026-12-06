@@ -1,0 +1,17 @@
+Bonjour $client,
+
+Vous trouverez en pièce jointe la facture $numero pour la prestation suivante :
+$designation
+
+Montant HT : $montant_ht
+TVA : $montant_tva
+Total TTC : $montant_ttc
+Date d'échéance : $date_echeance
+
+Merci pour votre confiance.
+
+$emetteur
+$email_emetteur
+
+Message de démonstration : les données et identifiants sont fictifs.
+Ce test ne demande aucun paiement.

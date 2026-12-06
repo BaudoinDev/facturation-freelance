@@ -14,3 +14,12 @@ SIREN et identifiants de TVA sont fictifs. Aucun paiement ni email réel.
 
 Cet exemple statique est volontairement versionné pour permettre sa consultation
 sur GitHub. Les PDF de travail et leur registre restent dans `runtime/`, ignoré par Git.
+
+## Email SMTP local
+
+[Lire le message](email-demo.txt) ou [ouvrir l'email avec son PDF](email-demo.eml).
+
+Message reçu le 6 décembre 2026 par la boîte SMTP locale. Le PDF joint
+est identique à facture-demo.pdf. Un second lancement n'a créé aucun email
+supplémentaire. Les adresses et identités sont fictives. Aucun envoi distant
+n'a été effectué.

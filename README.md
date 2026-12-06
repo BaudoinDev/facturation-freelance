@@ -3,8 +3,8 @@
 Projet de portfolio : transformer un tableur en factures PDF, simuler puis tester
 leur envoi, suivre les impayés et afficher un dashboard Streamlit.
 
-**Phase 2 — Étape 3 : génération PDF prête pour validation.**
-La lecture, la validation et les PDF sont implémentés. Les emails viennent ensuite.
+**Phase 2 — Étape 4 : envoi SMTP de test prêt pour validation locale.**
+La lecture, les PDF et l'envoi simulé ou SMTP local sont implémentés.
 Le projet est autonome dans `C:\Mes Projets\Dev_web\facturation-freelance`.
 
 ## Installer avec une seule commande
@@ -227,7 +227,53 @@ ou un email ; le dispositif et son périmètre sont décrits par
 La connexion à une plateforme agréée ne fait pas partie de ce démonstrateur.
 
 La génération ne modifie pas le statut du tableur et ne fait aucune connexion SMTP.
-Les emails seront implémentés à l'étape 4, après validation du PDF.
+La commande d'envoi est décrite ci-dessous ; le test local fonctionne sans compte externe.
+
+## Envoyer une facture - étape 4
+
+### Démonstration complète sans compte SMTP
+
+```powershell
+.\.venv\Scripts\python.exe scripts/demo_envoi_local.py
+```
+
+Cette commande prépare une copie privée du tableur dans `runtime/boite_test/`,
+simule l'envoi, lance un serveur SMTP sur `127.0.0.1`, lui envoie réellement
+le message et vérifie le PDF reçu. Le statut de la copie passe à **envoyée**.
+Une seconde exécution ne crée aucun email supplémentaire. Le serveur est arrêté
+automatiquement à la fin.
+
+La boîte, ses emails `.eml`, le résumé `reception.txt`, la configuration et
+le registre de test restent dans `runtime/`, ignoré par Git.
+Les tableurs d'exemple versionnés sont conservés.
+
+Exemple reçu pendant la vérification :
+[lire le message](docs/exemples/email-demo.txt) ou
+[ouvrir l'email avec sa pièce jointe](docs/exemples/email-demo.eml).
+
+La réception est validée sur le serveur local. L'envoi vers une boîte personnelle
+ou un fournisseur externe reste à configurer lorsqu'un compte SMTP sera disponible.
+
+### Simulation manuelle
+
+```powershell
+.\.venv\Scripts\python.exe -m facturation envoyer data/factures_demo.xlsx --id DEMO-001 --dry-run
+```
+
+Le programme affiche le destinataire, l'objet, le message personnalisé et le PDF
+qui serait joint. Un aperçu `.eml` est enregistré dans `runtime/emails_simules/`.
+Aucune connexion SMTP n'est ouverte et aucun statut d'envoi n'est modifié.
+Le PDF peut être préparé et numéroté s'il n'existe pas encore.
+
+Sans option, `DRY_RUN` dans `.env` décide du mode. `--dry-run` force la simulation ;
+`--reel` active l'envoi pour cette commande, sans modifier `.env`.
+Tous les envois réels de démonstration utilisent obligatoirement
+`SMTP_TEST_RECIPIENT`, indépendamment de l'email du client dans le tableur.
+
+Les paramètres SMTP, les codes de sortie et les reprises après panne sont détaillés
+dans [docs/envoi-email.md](docs/envoi-email.md). L'historique minimal des envois
+est conservé dans SQLite pour empêcher les doublons ; le journal complet vient
+à l'étape 6.
 
 ## Organisation
 
@@ -241,9 +287,9 @@ facturation-freelance/
 │   └── README.md              # Colonnes et scénarios
 ├── templates/
 │   ├── facture/              # Couleurs et mentions du PDF
-│   └── emails/               # Messages aux étapes 4 et 5
-├── src/facturation/           # Lecture, calculs, PDF et numérotation
-├── docs/exemples/             # PDF fictif consultable sur GitHub
+│   └── emails/               # Message de facture ; relances à l'étape 5
+├── src/facturation/           # Lecture, PDF, SMTP et suivi des envois
+├── docs/exemples/             # PDF et email fictifs consultables sur GitHub
 ├── app/                       # Dashboard à l'étape 7
 ├── tests/                     # Validation, import et commande utilisateur
 ├── scripts/
@@ -324,4 +370,5 @@ Une validation de ta part sépare chaque étape.
 | 4 — Vitrine | 8. README et démo | Lancement en cinq minutes, captures et GIF/vidéo ; gain de temps chiffré avec méthode de mesure. |
 
 La lecture, les calculs, le PDF et la numérotation sont couverts par les tests.
-Les emails, les relances, le journal complet et le dashboard restent à réaliser. Aucun gain de temps n'est chiffré avant d'avoir mesuré un scénario.
+Les relances, le journal complet et le dashboard restent à réaliser.
+La réception dans une boîte distante sera testée lorsqu'un compte SMTP sera disponible. Aucun gain de temps n'est chiffré avant d'avoir mesuré un scénario.

@@ -28,6 +28,7 @@ class ResultatGeneration:
     numero: str
     fichier: Path
     action: str
+    empreinte_pdf: str = ""
 
 
 def verifier_mentions(facture: Facture) -> None:
@@ -107,11 +108,11 @@ def traiter_generation(facture, config, modele, montants, signature) -> Resultat
             if chemin.is_file():
                 if sha256(chemin) != existante["sha256"]:
                     raise ErreurGeneration("Le PDF enregistré a été modifié ; restaure l'original.")
-                return ResultatGeneration(existante["numero"], chemin, "réutilisé")
+                return ResultatGeneration(existante["numero"], chemin, "réutilisé", existante["sha256"])
             digest = publier_pdf(chemin, facture, existante["numero"], config, montants, modele)
             connexion.execute("UPDATE factures_pdf SET sha256 = ? WHERE id_facture = ?",
                              (digest, facture.id_facture))
-            return ResultatGeneration(existante["numero"], chemin, "recréé")
+            return ResultatGeneration(existante["numero"], chemin, "recréé", digest)
         numero, sequence = prochain_numero(connexion, facture.date_emission)
         chemin = config.sortie / f"{numero}.pdf"
         digest = publier_pdf(chemin, facture, numero, config, montants, modele)
@@ -120,7 +121,7 @@ def traiter_generation(facture, config, modele, montants, signature) -> Resultat
             (facture.id_facture, numero, facture.date_emission.year, sequence,
              facture.date_emission.isoformat(), signature, str(chemin), digest),
         )
-        return ResultatGeneration(numero, chemin, "créé")
+        return ResultatGeneration(numero, chemin, "créé", digest)
 
 
 def generer_facture(facture: Facture, config: ConfigurationPDF) -> ResultatGeneration:
