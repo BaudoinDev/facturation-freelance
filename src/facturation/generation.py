@@ -93,7 +93,7 @@ def publier_pdf(chemin: Path, facture: Facture, numero: str, config, montants, m
         temporaire.unlink(missing_ok=True)
 
 
-def traiter_generation(facture, config, modele, montants, signature) -> ResultatGeneration:
+def traiter_generation(facture, config, modele, montants, signature, exiger_existante=False) -> ResultatGeneration:
     with transaction(config.database) as connexion:
         existante = connexion.execute(
             "SELECT * FROM factures_pdf WHERE id_facture = ?", (facture.id_facture,),
@@ -113,6 +113,8 @@ def traiter_generation(facture, config, modele, montants, signature) -> Resultat
             connexion.execute("UPDATE factures_pdf SET sha256 = ? WHERE id_facture = ?",
                              (digest, facture.id_facture))
             return ResultatGeneration(existante["numero"], chemin, "recréé", digest)
+        if exiger_existante:
+            raise ErreurGeneration("PDF d'origine non enregistré : aucune nouvelle facture n'est créée pour une relance.")
         numero, sequence = prochain_numero(connexion, facture.date_emission)
         chemin = config.sortie / f"{numero}.pdf"
         digest = publier_pdf(chemin, facture, numero, config, montants, modele)
@@ -124,13 +126,15 @@ def traiter_generation(facture, config, modele, montants, signature) -> Resultat
         return ResultatGeneration(numero, chemin, "créé", digest)
 
 
-def generer_facture(facture: Facture, config: ConfigurationPDF) -> ResultatGeneration:
+def generer_facture(facture: Facture, config: ConfigurationPDF, exiger_existante: bool = False) -> ResultatGeneration:
     verifier_mentions(facture)
+    if exiger_existante and not config.database.is_file():
+        raise ErreurGeneration("Registre absent : le PDF d'origine doit d'abord être enregistré.")
     try:
         modele = charger_modele()
         montants = calculer_montants(facture.montant_ht, facture.taux_tva)
         signature = empreinte(facture, config, modele)
-        return traiter_generation(facture, config, modele, montants, signature)
+        return traiter_generation(facture, config, modele, montants, signature, exiger_existante)
     except ErreurGeneration:
         raise
     except (OSError, sqlite3.Error, LayoutError, ValueError, KeyError) as erreur:

@@ -1,0 +1,13 @@
+Bonjour $client,
+
+Sauf erreur de notre part, la facture $numero, d'un montant de $montant_ttc TTC, figure toujours comme impayée dans notre suivi.
+Son échéance était le $date_echeance, soit $retard jours avant la date de ce rappel.
+
+Vous trouverez une nouvelle copie du PDF d'origine en pièce jointe.
+Merci de nous indiquer la date de règlement prévue. Si vous avez déjà réglé cette facture, merci de nous transmettre la référence du paiement pour mettre notre suivi à jour.
+
+Cordialement,
+$emetteur
+$email_emetteur
+
+DÉMONSTRATION - données fictives, aucun paiement réel demandé.

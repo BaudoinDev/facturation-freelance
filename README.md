@@ -3,8 +3,8 @@
 Projet de portfolio : transformer un tableur en factures PDF, simuler puis tester
 leur envoi, suivre les impayés et afficher un dashboard Streamlit.
 
-**Phase 2 — Étape 4 : envoi SMTP de test prêt pour validation locale.**
-La lecture, les PDF et l'envoi simulé ou SMTP local sont implémentés.
+**Phase 3 — Étape 5 : relances automatiques et tests prêts pour validation.**
+La lecture, les PDF, les envois et les trois niveaux de relance sont implémentés.
 Le projet est autonome dans `C:\Mes Projets\Dev_web\facturation-freelance`.
 
 ## Installer avec une seule commande
@@ -275,6 +275,49 @@ dans [docs/envoi-email.md](docs/envoi-email.md). L'historique minimal des envois
 est conservé dans SQLite pour empêcher les doublons ; le journal complet vient
 à l'étape 6.
 
+## Relancer les factures impayées - étape 5
+
+Les seuils du scénario sont J+3 (rappel courtois), J+15 (relance ferme) et J+30
+(modèle pédagogique de mise en demeure). Les jours se comptent depuis la date
+d'échéance. Un traitement en retard n'envoie que le prochain niveau ; il ne saute
+pas directement au dernier. Les jours J+3/J+15/J+30 sont les seuils demandés pour
+cette démonstration, pas des délais légaux.
+
+Pour prévisualiser les messages sans connexion ni changement du tableur :
+
+```powershell
+.\.venv\Scripts\python.exe -m facturation relancer data/factures_demo.xlsx --dry-run --date 2026-12-05
+```
+
+Chaque aperçu `.eml` va dans `runtime/relances_simulees/`. Pour démontrer le parcours
+complet avec les seules adresses `.test` et une boîte SMTP liée à `127.0.0.1` :
+
+```powershell
+.\.venv\Scripts\python.exe scripts/demo_relances_locales.py
+```
+
+Le script travaille dans `runtime/relances_test/` et vérifie les six messages,
+leurs pièces jointes et la seconde exécution sans doublon. Il n’envoie rien vers
+Internet. Pour traiter le fichier configuré dans `.env`, le script quotidien
+s’exécute une fois par appel (à planifier une fois par jour dans le planificateur
+Windows) :
+
+```powershell
+.\.venv\Scripts\python.exe scripts/relances_quotidiennes.py --dry-run
+```
+
+Après vérification des aperçus et configuration de `SMTP_TEST_RECIPIENT`, le mode
+`--reel` transmet uniquement à cette boîte de test. Le registre SQLite protège
+contre un nouvel envoi du même niveau et conserve les paiements confirmés même si
+un ancien tableur est réimporté. Après un résultat SMTP incertain, le traitement
+s’arrête pour vérification manuelle au lieu de renvoyer automatiquement.
+
+Le niveau 3 est un modèle de démonstration : un email automatisé ne constitue pas
+à lui seul une mise en demeure dont la preuve de délivrance est établie. La fiche
+[Service Public Entreprendre sur le recouvrement amiable](https://entreprendre.service-public.gouv.fr/vosdroits/F38586)
+explique les formes et le caractère formel nécessaires. Le texte de démonstration
+n'ajoute automatiquement ni frais ni pénalités.
+
 ## Organisation
 
 ```text
@@ -287,8 +330,8 @@ facturation-freelance/
 │   └── README.md              # Colonnes et scénarios
 ├── templates/
 │   ├── facture/              # Couleurs et mentions du PDF
-│   └── emails/               # Message de facture ; relances à l'étape 5
-├── src/facturation/           # Lecture, PDF, SMTP et suivi des envois
+│   └── emails/               # Facture et trois modèles de relance
+├── src/facturation/           # Lecture, PDF, SMTP, relances et registres SQLite
 ├── docs/exemples/             # PDF et email fictifs consultables sur GitHub
 ├── app/                       # Dashboard à l'étape 7
 ├── tests/                     # Validation, import et commande utilisateur
@@ -317,7 +360,7 @@ Les dossiers vides contiennent un `.gitkeep` pour être conservés par Git.
 | smtplib + email | Envoi SMTP et pièces jointes avec la bibliothèque standard. |
 | SQLite | Historique local dans un fichier, sans serveur à administrer. |
 | Streamlit | Dashboard Python adapté à une courte démonstration. |
-| pytest | Tests des validations, calculs, PDF et protections contre les doublons. |
+| pytest | Tests des validations, calculs, PDF, seuils des relances et protections contre les doublons. |
 | pypdf + pypdfium2 | Contrôle du texte et du rendu des PDF dans l'environnement de développement. |
 | python-dotenv | Configuration locale depuis `.env`. |
 
@@ -364,11 +407,11 @@ Une validation de ta part sépare chaque étape.
 | 1 — Fondations | 2. Lecture et validation | Lignes invalides signalées clairement avec un tableur volontairement cassé. |
 | 2 — Cœur du produit | 3. PDF | Facture professionnelle, numérotation continue, calculs et mentions applicables. |
 | 2 — Cœur du produit | 4. Email | Dry-run, puis réception réelle d'un PDF et mise à jour du statut. |
-| 3 — Automatisation | 5. Relances et tests | J+3/J+15/J+30, aucun doublon, aucune relance sur une facture payée ; pytest au vert. |
+| 3 — Automatisation | 5. Relances et tests | Implémenté : J+3/J+15/J+30, aucune relance après paiement, tests et SMTP local sans doublon. |
 | 3 — Automatisation | 6. SQLite et journal | Historique daté et aucun email supplémentaire après deux exécutions. |
 | 4 — Vitrine | 7. Dashboard | Indicateurs, impayés et graphique mensuel actualisés après modification du tableur. |
 | 4 — Vitrine | 8. README et démo | Lancement en cinq minutes, captures et GIF/vidéo ; gain de temps chiffré avec méthode de mesure. |
 
-La lecture, les calculs, le PDF et la numérotation sont couverts par les tests.
-Les relances, le journal complet et le dashboard restent à réaliser.
-La réception dans une boîte distante sera testée lorsqu'un compte SMTP sera disponible. Aucun gain de temps n'est chiffré avant d'avoir mesuré un scénario.
+La lecture, les calculs, les PDF, les envois et les relances sont couverts par les tests.
+L’étape 6 ajoutera le journal général des actions ; le dashboard et les captures restent à réaliser.
+La réception externe reste à configurer lorsqu’un compte SMTP sera disponible. Aucun gain de temps n’est chiffré avant d’avoir mesuré un scénario.

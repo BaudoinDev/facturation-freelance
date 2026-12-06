@@ -1,0 +1,13 @@
+Bonjour $client,
+
+Notre suivi indique que la facture $numero, relative à la prestation « $designation », reste impayée après les deux rappels précédents.
+Son montant initial est de $montant_ttc TTC et son échéance était le $date_echeance.
+
+Dans ce modèle pédagogique, nous vous mettons en demeure de régler ce montant dans les quinze jours suivant la réception du présent message, ou de nous faire connaître les éléments justifiant votre contestation.
+La facture d'origine est jointe. Aucun frais ni pénalité supplémentaire n'a été ajouté automatiquement à son montant.
+
+$emetteur
+$email_emetteur
+
+DÉMONSTRATION - données fictives, aucun paiement réel demandé.
+Ce message de test ne constitue pas une démarche juridique réelle et n'est pas un envoi recommandé.

@@ -1,0 +1,14 @@
+Bonjour $client,
+
+Notre suivi indique que la facture $numero reste impayée malgré le premier rappel.
+Le montant initial à régler est de $montant_ttc TTC ; l'échéance du $date_echeance est dépassée de $retard jours.
+
+Merci de procéder au règlement ou de nous contacter rapidement pour préciser la situation.
+Les conditions de paiement figurent sur la facture d'origine jointe à ce message.
+Si un règlement est intervenu, merci de nous communiquer sa référence pour actualiser notre suivi.
+
+Cordialement,
+$emetteur
+$email_emetteur
+
+DÉMONSTRATION - données fictives, aucun paiement réel demandé.

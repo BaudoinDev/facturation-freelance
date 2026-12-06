@@ -37,6 +37,7 @@ def preparer_demo_locale(dossier: Path, port: int) -> tuple[Path, Path]:
     if not configuration.exists():
         configuration.write_text(
             "APP_ENV=demo\nDRY_RUN=true\n"
+            f'INPUT_FILE="{tableur.as_posix()}"\n'
             f'DATABASE_PATH="{(dossier / "facturation.sqlite3").as_posix()}"\n'
             f'PDF_OUTPUT_DIR="{(dossier / "factures").as_posix()}"\n'
             "SMTP_HOST=127.0.0.1\n"

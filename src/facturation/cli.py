@@ -12,21 +12,26 @@ from .envoi import envoyer_facture
 from .erreurs_envoi import EnvoiIncertain, ErreurEnvoi
 from .generation import ErreurGeneration, generer_facture
 from .lecture import ErreurTableur, lire_factures
+from .horloge import date_traitement
+from .relances import executer_relances
 
 
 def creer_parser():
     parser = argparse.ArgumentParser(prog="python -m facturation", description="Facturation de démonstration.")
     commandes = parser.add_subparsers(dest="commande", required=True)
     aides = (("verifier", "Contrôler un tableur."), ("generer", "Générer un PDF."),
-             ("envoyer", "Simuler ou envoyer une facture à une boîte de test."))
+             ("envoyer", "Simuler ou envoyer une facture à une boîte de test."),
+             ("relancer", "Traiter les relances de la journée."))
     for nom, aide in aides:
         commande = commandes.add_parser(nom, help=aide)
         commande.add_argument("fichier", type=Path, help="Fichier .csv ou .xlsx.")
         commande.add_argument("--feuille", default="Factures", help="Onglet Excel (défaut : Factures).")
         if nom != "verifier":
-            commande.add_argument("--id", dest="identifiant", required=True, help="Identifiant source.")
+            commande.add_argument("--id", dest="identifiant", required=(nom != "relancer"), help="Identifiant source ; facultatif pour relancer.")
             commande.add_argument("--config", type=Path, help="Fichier .env (défaut : celui du projet).")
-        if nom == "envoyer":
+        if nom == "relancer":
+            commande.add_argument("--date", type=date_argument, help="Date de démonstration AAAA-MM-JJ ; sinon date courante en France.")
+        if nom in {"envoyer", "relancer"}:
             modes = commande.add_mutually_exclusive_group()
             modes.add_argument("--dry-run", dest="simulation", action="store_const", const=True, help="Simuler sans connexion SMTP.")
             modes.add_argument("--reel", dest="simulation", action="store_const", const=False, help="Envoyer uniquement vers SMTP_TEST_RECIPIENT.")
@@ -67,6 +72,39 @@ def commande_envoi(options, facture, configuration) -> int:
     return 0
 
 
+def date_argument(valeur):
+    from datetime import date
+    import re
+    try:
+        if not re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}", valeur):
+            raise ValueError
+        return date.fromisoformat(valeur)
+    except ValueError:
+        raise argparse.ArgumentTypeError("Date attendue au format AAAA-MM-JJ.") from None
+
+
+def commande_relances(options, configuration) -> int:
+    mail = charger_configuration_envoi(options.config, options.simulation)
+    jour = date_traitement(options.config, options.date)
+    resultats = executer_relances(
+        options.fichier, jour, configuration, mail, options.feuille, options.identifiant,
+    )
+    print(f"Date de traitement : {jour.isoformat()}")
+    for resultat in resultats:
+        niveau = f" | niveau {resultat.niveau}" if resultat.niveau else ""
+        print(f"{resultat.identifiant}{niveau} : {resultat.action} - {resultat.raison}")
+        if resultat.apercu:
+            print(f"Aperçu email : {resultat.apercu}")
+        if resultat.avertissement:
+            print(resultat.avertissement, file=sys.stderr)
+    print(f"Relances simulées : {sum(r.action == 'simulée' for r in resultats)}")
+    print(f"Relances envoyées : {sum(r.action == 'envoyée' for r in resultats)}")
+    print(f"Factures ignorées : {sum(r.action == 'ignorée' for r in resultats)}")
+    if any(r.action == "à vérifier" or r.avertissement for r in resultats):
+        return 3
+    return 2 if any(r.action == "erreur" for r in resultats) else 0
+
+
 def main(arguments: Sequence[str] | None = None) -> int:
     options = creer_parser().parse_args(arguments)
     try:
@@ -77,6 +115,8 @@ def main(arguments: Sequence[str] | None = None) -> int:
         if options.commande == "verifier":
             print("Validation réussie. Aucun fichier modifié, aucun email envoyé.")
             return 0
+        if options.commande == "relancer":
+            return commande_relances(options, charger_configuration(options.config))
         selection = [f for f in resultat.factures if f.id_facture == options.identifiant]
         if not selection:
             print(f"Identifiant introuvable : {options.identifiant}.", file=sys.stderr)

@@ -11,6 +11,7 @@ from .generation import generer_facture
 from .lecture import lire_factures
 from .mise_a_jour import empreinte_fichier, synchroniser_statut
 from .smtp import transmettre
+from .suivi_relances import lire_historique
 from .suivi_envois import enregistrer_resultat, lire_etat, reserver_envoi
 
 
@@ -86,7 +87,7 @@ def transmettre_et_confirmer(database, identifiant, message, configuration) -> b
 
 def envoyer_facture(facture, pdf_config, mail_config, fichier: Path,
                    feuille: str = "Factures") -> ResultatEnvoi:
-    if facture.statut == "payée":
+    if facture.statut == "payée" or lire_historique(pdf_config.database, facture.id_facture).payee:
         return ResultatEnvoi("ignorée : facture payée")
     actuelle, avant = lire_source_actuelle(fichier, facture.id_facture, feuille)
     if actuelle.statut == "payée":
