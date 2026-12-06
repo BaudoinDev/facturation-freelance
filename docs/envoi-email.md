@@ -97,8 +97,9 @@ locale vérifie en plus le fichier reçu et les octets de sa pièce jointe.
 
 L'attribution du numéro est dans `factures_pdf`. La table `envois_factures`
 conserve l'état de l'envoi, son Message-ID, le destinataire et les dates UTC.
-Cette trace minimale sert à la fiabilité ; le journal complet des actions reste
-prévu à l'étape 6.
+Le journal general `journal_actions` complete cette trace avec les dates UTC,
+les resultats d'envoi et les erreurs par categorie, sans corps de message ni secret.
+Consulte-le avec `python -m facturation journal`, ou ajoute `--id DEMO-001` pour filtrer.
 
 | État SQLite | Comportement |
 | --- | --- |

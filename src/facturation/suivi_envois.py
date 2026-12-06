@@ -5,6 +5,7 @@ from pathlib import Path
 import sqlite3
 
 from .numerotation import transaction
+from .journal import ajouter_evenement
 
 
 def maintenant() -> str:
@@ -54,6 +55,7 @@ def reserver_envoi(database: Path, identifiant: str, message_id: str, destinatai
                 destinataire=excluded.destinataire, date_tentative=excluded.date_tentative,
                 date_acceptation=NULL, erreur_code=NULL
         """, (identifiant, message_id, destinataire, maintenant()))
+        ajouter_evenement(connexion, "envoi", identifiant, "en_cours", message_id)
         return "reserve"
 
 
@@ -64,3 +66,4 @@ def enregistrer_resultat(database: Path, identifiant: str, etat: str) -> None:
             (etat, maintenant() if etat == "envoyee" else None,
              None if etat == "envoyee" else etat, identifiant),
         )
+        ajouter_evenement(connexion, "envoi", identifiant, etat)

@@ -12,6 +12,7 @@ from .envoi import envoyer_facture
 from .erreurs_envoi import EnvoiIncertain, ErreurEnvoi
 from .generation import ErreurGeneration, generer_facture
 from .lecture import ErreurTableur, lire_factures
+from .journal import lire_evenements
 from .horloge import date_traitement
 from .relances import executer_relances
 
@@ -22,6 +23,10 @@ def creer_parser():
     aides = (("verifier", "Contrôler un tableur."), ("generer", "Générer un PDF."),
              ("envoyer", "Simuler ou envoyer une facture à une boîte de test."),
              ("relancer", "Traiter les relances de la journée."))
+    journal = commandes.add_parser("journal", help="Afficher les actions conservées dans SQLite.")
+    journal.add_argument("--config", type=Path, help="Fichier .env (défaut : celui du projet).")
+    journal.add_argument("--id", dest="identifiant", help="Filtrer par identifiant de facture.")
+    journal.add_argument("--limite", type=int, default=50, help="Nombre d'événements, entre 1 et 500.")
     for nom, aide in aides:
         commande = commandes.add_parser(nom, help=aide)
         commande.add_argument("fichier", type=Path, help="Fichier .csv ou .xlsx.")
@@ -108,6 +113,18 @@ def commande_relances(options, configuration) -> int:
 def main(arguments: Sequence[str] | None = None) -> int:
     options = creer_parser().parse_args(arguments)
     try:
+        if options.commande == "journal":
+            configuration = charger_configuration(options.config)
+            evenements = lire_evenements(configuration.database, options.identifiant, options.limite)
+            if not evenements:
+                print("Le journal est vide.")
+                return 0
+            for evenement in evenements:
+                facture = evenement["id_facture"] or "-"
+                details = f" | {evenement['details']}" if evenement["details"] else ""
+                print(f"{evenement['date_utc']} | {evenement['type_action']} | {facture} | "
+                      f"{evenement['resultat']}{details}")
+            return 0
         resultat = afficher_bilan(options)
         if resultat.erreurs:
             print("Corrige les lignes signalées puis relance la vérification.")

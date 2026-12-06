@@ -9,6 +9,7 @@ from .courrier import composer_message
 from .erreurs_envoi import EnvoiIncertain, ErreurEnvoi, RefusSMTP
 from .generation import generer_facture
 from .lecture import lire_factures
+from .journal import journaliser, journaliser_erreur
 from .mise_a_jour import empreinte_fichier, synchroniser_statut
 from .smtp import transmettre
 from .suivi_relances import lire_historique
@@ -85,7 +86,7 @@ def transmettre_et_confirmer(database, identifiant, message, configuration) -> b
     return True
 
 
-def envoyer_facture(facture, pdf_config, mail_config, fichier: Path,
+def _envoyer_facture(facture, pdf_config, mail_config, fichier: Path,
                    feuille: str = "Factures") -> ResultatEnvoi:
     if facture.statut == "payée" or lire_historique(pdf_config.database, facture.id_facture).payee:
         return ResultatEnvoi("ignorée : facture payée")
@@ -108,10 +109,22 @@ def envoyer_facture(facture, pdf_config, mail_config, fichier: Path,
         return ResultatEnvoi("déjà envoyée", pdf.numero, avertissement=avertissement)
     message = composer_message(facture, pdf, mail_config, pdf_config.emetteur)
     if mail_config.simulation:
-        return simuler_message(pdf_config, pdf, str(message["To"]), message)
+        resultat = simuler_message(pdf_config, pdf, str(message["To"]), message)
+        journaliser(pdf_config.database, "envoi", facture.id_facture, "simule", pdf.numero)
+        return resultat
     if empreinte_fichier(fichier) != avant:
         raise ErreurEnvoi("Le tableur a changé pendant la préparation : aucun envoi.")
     envoye = transmettre_et_confirmer(pdf_config.database, facture.id_facture, message, mail_config)
     avertissement = synchroniser_apres_envoi(fichier, facture.id_facture, avant, feuille)
     return ResultatEnvoi("envoyé" if envoye else "déjà envoyée", pdf.numero,
                          str(message["To"]) if envoye else None, avertissement=avertissement)
+
+
+def envoyer_facture(facture, pdf_config, mail_config, fichier: Path,
+                   feuille: str = "Factures") -> ResultatEnvoi:
+    """Journalise aussi les erreurs sans inclure les donnees client."""
+    try:
+        return _envoyer_facture(facture, pdf_config, mail_config, fichier, feuille)
+    except Exception as erreur:
+        journaliser_erreur(pdf_config.database, facture.id_facture, erreur)
+        raise

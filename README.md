@@ -3,8 +3,8 @@
 Projet de portfolio : transformer un tableur en factures PDF, simuler puis tester
 leur envoi, suivre les impayés et afficher un dashboard Streamlit.
 
-**Phase 3 — Étape 5 : relances automatiques et tests prêts pour validation.**
-La lecture, les PDF, les envois et les trois niveaux de relance sont implémentés.
+**Phase 3 — Étape 6 : journal SQLite commun aux actions.**
+La lecture, les PDF, les envois, les relances et leur journal sont implémentés.
 Le projet est autonome dans `C:\Mes Projets\Dev_web\facturation-freelance`.
 
 ## Installer avec une seule commande
@@ -174,7 +174,7 @@ Un changement de statut ou de suivi du paiement ne réécrit pas le document.
 - Le HT est conservé au centime ; la TVA est arrondie au centime avec `ROUND_HALF_UP`.
   Le TTC correspond exactement au HT plus la TVA arrondie.
 - Le registre SQLite contient seulement les attributions et empreintes des PDF.
-  Le journal complet des actions reste prévu à l'étape 6.
+  Les creations, reutilisations et erreurs de generation sont maintenant conservees dans SQLite.
 
 Ne pas supprimer le registre pour recommencer une numérotation. Les PDF et le
 registre générés restent locaux et ignorés par Git. Seul l'exemple fictif dans
@@ -318,6 +318,25 @@ Le niveau 3 est un modèle de démonstration : un email automatisé ne constitue
 explique les formes et le caractère formel nécessaires. Le texte de démonstration
 n'ajoute automatiquement ni frais ni pénalités.
 
+## Journal des actions - étape 6
+
+Les ?v?nements sont ajout?s dans `journal_actions` au m?me moment que les changements
+m?tier SQLite. Le journal trace la g?n?ration (cr?ation, r?utilisation ou erreur),
+les envois (simulation, r?servation, succ?s ou ?chec), les relances et les erreurs.
+Chaque entr?e indique une date UTC, un identifiant de facture, un r?sultat et un d?tail
+court. Le d?tail d'une erreur contient seulement sa cat?gorie : aucun mot de passe,
+corps d'email ni r?ponse brute SMTP n'y est copi?.
+
+Pour afficher les 50 derniers ?v?nements (ou filtrer une facture) :
+
+```powershell
+.\.venv\Scripts\python.exe -m facturation journal
+.\.venv\Scripts\python.exe -m facturation journal --id DEMO-001 --limite 20
+```
+
+Le nombre affich? peut ?tre r?gl? entre 1 et 500. Le journal est local dans le m?me
+fichier SQLite que la num?rotation et les registres de d?doublonnage.
+
 ## Organisation
 
 ```text
@@ -408,10 +427,10 @@ Une validation de ta part sépare chaque étape.
 | 2 — Cœur du produit | 3. PDF | Facture professionnelle, numérotation continue, calculs et mentions applicables. |
 | 2 — Cœur du produit | 4. Email | Dry-run, puis réception réelle d'un PDF et mise à jour du statut. |
 | 3 — Automatisation | 5. Relances et tests | Implémenté : J+3/J+15/J+30, aucune relance après paiement, tests et SMTP local sans doublon. |
-| 3 — Automatisation | 6. SQLite et journal | Historique daté et aucun email supplémentaire après deux exécutions. |
+| 3 — Automatisation | 6. SQLite et journal | Implémenté : événements horodatés, résultats, erreurs non sensibles et commande de lecture. |
 | 4 — Vitrine | 7. Dashboard | Indicateurs, impayés et graphique mensuel actualisés après modification du tableur. |
 | 4 — Vitrine | 8. README et démo | Lancement en cinq minutes, captures et GIF/vidéo ; gain de temps chiffré avec méthode de mesure. |
 
 La lecture, les calculs, les PDF, les envois et les relances sont couverts par les tests.
-L’étape 6 ajoutera le journal général des actions ; le dashboard et les captures restent à réaliser.
+L’étape 6 ajoute le journal général ; le dashboard et les captures restent à réaliser.
 La réception externe reste à configurer lorsqu’un compte SMTP sera disponible. Aucun gain de temps n’est chiffré avant d’avoir mesuré un scénario.

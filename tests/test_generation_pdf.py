@@ -13,6 +13,7 @@ import pytest
 
 from facturation.configuration import charger_configuration, ErreurConfiguration
 from facturation.generation import ErreurGeneration, generer_facture
+from facturation.journal import lire_evenements
 from facturation.lecture import lire_factures
 
 RACINE = Path(__file__).resolve().parents[1]
@@ -161,10 +162,13 @@ def test_necrase_pas_un_autre_fichier(facture_pdf, config_pdf):
 
 
 @pytest.mark.parametrize("champ", ["date_prestation", "client_siren"])
-def test_mentions_manquantes_sans_creer_de_registre(champ, facture_pdf, config_pdf):
+def test_mentions_manquantes_sont_journalisees_sans_creer_de_pdf(champ, facture_pdf, config_pdf):
     with pytest.raises(ErreurGeneration, match="manquant"):
         generer_facture(replace(facture_pdf, **{champ: None}), config_pdf)
-    assert not config_pdf.database.exists()
+    evenement, = lire_evenements(config_pdf.database, facture_pdf.id_facture)
+    assert evenement["type_action"] == "erreur"
+    assert evenement["resultat"] == "echec"
+    assert not config_pdf.sortie.exists()
 
 
 def test_tva_zero_necessite_un_motif_et_laffiche(config_pdf):

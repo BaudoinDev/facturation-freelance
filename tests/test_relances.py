@@ -7,6 +7,7 @@ import pytest
 
 from facturation.calendrier_relances import HistoriqueRelances, decider_relance
 from facturation.lecture import lire_factures
+from facturation.journal import lire_evenements
 from facturation.suivi_relances import (
     confirmer_paiement,
     enregistrer_resultat_relance,
@@ -56,6 +57,10 @@ def test_une_relance_par_jour_et_niveau_suivant_le_jour_apres(facture_relance, t
     reserve = reserver_relance(base, facture_relance, jour, 1, "<r1@test.local>", facture_relance.email)
     assert reserve.niveau == 1
     enregistrer_resultat_relance(base, facture_relance.id_facture, 1, "envoyee")
+    evenements = lire_evenements(base, facture_relance.id_facture)
+    assert [(e["type_action"], e["resultat"]) for e in evenements] == [
+        ("relance", "envoyee"), ("relance", "en_cours"),
+    ]
     bloque = reserver_relance(base, facture_relance, jour, 1, "<r1bis@test.local>", facture_relance.email)
     assert bloque.niveau is None
     lendemain = reserver_relance(base, facture_relance, date(2026, 12, 9), 2, "<r2@test.local>", facture_relance.email)

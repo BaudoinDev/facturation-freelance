@@ -15,6 +15,7 @@ from facturation.configuration_email import ConfigurationEnvoi, ConnexionSMTP
 from facturation.envoi import envoyer_facture
 from facturation.erreurs_envoi import EnvoiIncertain, ErreurEnvoi, RefusSMTP
 from facturation.lecture import lire_factures
+from facturation.journal import lire_evenements
 from facturation.suivi_envois import lire_etat
 
 RACINE = Path(__file__).resolve().parents[1]
@@ -45,6 +46,8 @@ def test_simulation_sans_smtp_sans_statut_et_piece_jointe_exacte(campagne, monke
     assert resultat.action == "simulé"
     assert campagne.fichier.read_bytes() == avant
     assert lire_etat(campagne.config.database, campagne.facture.id_facture) is None
+    evenements = lire_evenements(campagne.config.database, campagne.facture.id_facture)
+    assert any(e["type_action"] == "envoi" and e["resultat"] == "simule" for e in evenements)
     message = BytesParser(policy=policy.default).parsebytes(resultat.apercu.read_bytes())
     assert str(message["To"]) == "reception@boite-locale.test"
     assert "Studio Nuage Démo" in message.get_body(preferencelist=("plain",)).get_content()
@@ -64,6 +67,10 @@ def test_acceptation_puis_relance_sans_renvoi_et_donnees_preservees(campagne, mo
     assert apres[0] == replace(avant[0], statut="envoyée")
     assert apres[1:] == avant[1:]
     assert lire_etat(campagne.config.database, campagne.facture.id_facture) == "envoyee"
+    evenements = lire_evenements(campagne.config.database, campagne.facture.id_facture)
+    assert [(e["type_action"], e["resultat"]) for e in evenements if e["type_action"] == "envoi"] == [
+        ("envoi", "envoyee"), ("envoi", "en_cours"),
+    ]
     envoyer_facture(apres[0], campagne.config, campagne.mail, campagne.fichier)
     assert len(messages) == 1
 
@@ -100,6 +107,9 @@ def test_echec_certain_conserve_le_statut_et_autorise_un_nouvel_essai(campagne, 
         envoyer_facture(campagne.facture, campagne.config, campagne.mail, campagne.fichier)
     assert campagne.fichier.read_bytes() == avant
     assert lire_etat(campagne.config.database, campagne.facture.id_facture) == "echec"
+    evenements = lire_evenements(campagne.config.database, campagne.facture.id_facture)
+    assert any(e["type_action"] == "envoi" and e["resultat"] == "echec" for e in evenements)
+    assert any(e["type_action"] == "erreur" and e["details"] == "RefusSMTP" for e in evenements)
     monkeypatch.setattr("facturation.envoi.transmettre", lambda *args: None)
     assert envoyer_facture(campagne.facture, campagne.config, campagne.mail, campagne.fichier).action == "envoyé"
 
@@ -117,6 +127,9 @@ def test_resultat_incertain_bloque_toute_reemission(campagne, monkeypatch):
     assert tentatives == [1]
     assert campagne.fichier.read_bytes() == avant
     assert lire_etat(campagne.config.database, campagne.facture.id_facture) == "incertain"
+    evenements = lire_evenements(campagne.config.database, campagne.facture.id_facture)
+    assert any(e["type_action"] == "envoi" and e["resultat"] == "incertain" for e in evenements)
+    assert any(e["type_action"] == "erreur" and e["details"] == "EnvoiIncertain" for e in evenements)
 
 
 def test_excel_verrouille_ne_provoque_pas_de_second_email(campagne, monkeypatch):

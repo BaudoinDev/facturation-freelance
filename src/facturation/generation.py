@@ -15,6 +15,7 @@ from reportlab.platypus.doctemplate import LayoutError
 from .calculs import calculer_montants
 from .configuration import ConfigurationPDF
 from .modeles import Facture
+from .journal import ajouter_evenement, journaliser_erreur
 from .numerotation import prochain_numero, transaction
 from .pdf import charger_modele, construire_pdf
 
@@ -108,11 +109,15 @@ def traiter_generation(facture, config, modele, montants, signature, exiger_exis
             if chemin.is_file():
                 if sha256(chemin) != existante["sha256"]:
                     raise ErreurGeneration("Le PDF enregistré a été modifié ; restaure l'original.")
-                return ResultatGeneration(existante["numero"], chemin, "réutilisé", existante["sha256"])
+                resultat = ResultatGeneration(existante["numero"], chemin, "réutilisé", existante["sha256"])
+                ajouter_evenement(connexion, "generation", facture.id_facture, "réutilisé", resultat.numero)
+                return resultat
             digest = publier_pdf(chemin, facture, existante["numero"], config, montants, modele)
             connexion.execute("UPDATE factures_pdf SET sha256 = ? WHERE id_facture = ?",
                              (digest, facture.id_facture))
-            return ResultatGeneration(existante["numero"], chemin, "recréé", digest)
+            resultat = ResultatGeneration(existante["numero"], chemin, "recréé", digest)
+            ajouter_evenement(connexion, "generation", facture.id_facture, "recréé", resultat.numero)
+            return resultat
         if exiger_existante:
             raise ErreurGeneration("PDF d'origine non enregistré : aucune nouvelle facture n'est créée pour une relance.")
         numero, sequence = prochain_numero(connexion, facture.date_emission)
@@ -123,19 +128,24 @@ def traiter_generation(facture, config, modele, montants, signature, exiger_exis
             (facture.id_facture, numero, facture.date_emission.year, sequence,
              facture.date_emission.isoformat(), signature, str(chemin), digest),
         )
-        return ResultatGeneration(numero, chemin, "créé", digest)
+        resultat = ResultatGeneration(numero, chemin, "créé", digest)
+        ajouter_evenement(connexion, "generation", facture.id_facture, "créé", numero)
+        return resultat
 
 
 def generer_facture(facture: Facture, config: ConfigurationPDF, exiger_existante: bool = False) -> ResultatGeneration:
-    verifier_mentions(facture)
-    if exiger_existante and not config.database.is_file():
-        raise ErreurGeneration("Registre absent : le PDF d'origine doit d'abord être enregistré.")
     try:
+        verifier_mentions(facture)
+        if exiger_existante and not config.database.is_file():
+            raise ErreurGeneration("Registre absent : le PDF d'origine doit d'abord être enregistré.")
         modele = charger_modele()
         montants = calculer_montants(facture.montant_ht, facture.taux_tva)
         signature = empreinte(facture, config, modele)
         return traiter_generation(facture, config, modele, montants, signature, exiger_existante)
-    except ErreurGeneration:
+    except ErreurGeneration as erreur:
+        journaliser_erreur(config.database, facture.id_facture, erreur)
         raise
     except (OSError, sqlite3.Error, LayoutError, ValueError, KeyError) as erreur:
-        raise ErreurGeneration(f"Génération impossible : {erreur}") from None
+        erreur_generation = ErreurGeneration(f"Génération impossible : {erreur}")
+        journaliser_erreur(config.database, facture.id_facture, erreur_generation)
+        raise erreur_generation from None

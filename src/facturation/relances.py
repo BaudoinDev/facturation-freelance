@@ -12,6 +12,7 @@ from .envoi import lire_source_actuelle
 from .erreurs_envoi import EnvoiIncertain, ErreurEnvoi, RefusSMTP
 from .generation import ErreurGeneration, generer_facture
 from .lecture import lire_factures
+from .journal import journaliser, journaliser_erreur
 from .mise_a_jour import empreinte_fichier, synchroniser_relance
 from .smtp import transmettre
 from .suivi_relances import (
@@ -108,6 +109,8 @@ def traiter_relance(facture, fichier, jour, pdf_config, mail_config, feuille):
         dossier.mkdir(parents=True, exist_ok=True)
         apercu = dossier / f"{pdf.numero}-relance-{decision.niveau}.eml"
         apercu.write_bytes(message.as_bytes())
+        journaliser(pdf_config.database, "relance", facture.id_facture, "simulee",
+                    f"niveau={decision.niveau}; pdf={pdf.numero}")
         return ResultatRelance(facture.id_facture, "simulée", decision.raison,
                                decision.niveau, pdf.numero, apercu, message)
     if empreinte_fichier(fichier) != avant:
@@ -137,9 +140,12 @@ def executer_relances(fichier: Path, jour: date, pdf_config, mail_config,
         try:
             resultats.append(traiter_relance(facture, fichier, jour, pdf_config, mail_config, feuille))
         except EnvoiIncertain as erreur:
+            journaliser_erreur(pdf_config.database, facture.id_facture, erreur)
             resultats.append(ResultatRelance(facture.id_facture, "à vérifier", str(erreur)))
-        except sqlite3.Error:
+        except sqlite3.Error as erreur:
+            journaliser_erreur(pdf_config.database, facture.id_facture, erreur)
             resultats.append(ResultatRelance(facture.id_facture, "à vérifier", "registre SQLite indisponible"))
         except (ErreurEnvoi, ErreurGeneration, OSError) as erreur:
+            journaliser_erreur(pdf_config.database, facture.id_facture, erreur)
             resultats.append(ResultatRelance(facture.id_facture, "erreur", str(erreur)))
     return tuple(resultats)

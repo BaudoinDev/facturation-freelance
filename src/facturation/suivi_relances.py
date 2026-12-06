@@ -6,6 +6,7 @@ import sqlite3
 
 from .calendrier_relances import DecisionRelance, HistoriqueRelances, decider_relance
 from .numerotation import transaction
+from .journal import ajouter_evenement
 from .suivi_envois import maintenant
 
 
@@ -98,6 +99,7 @@ def reserver_relance(database, facture, jour, niveau, message_id, destinataire) 
                 destinataire=excluded.destinataire, date_tentative=excluded.date_tentative,
                 date_acceptation=NULL, erreur_code=NULL
         """, (facture.id_facture, niveau, jour.isoformat(), message_id, destinataire, maintenant()))
+        ajouter_evenement(connexion, "relance", facture.id_facture, "en_cours", f"niveau={niveau}")
         return decision
 
 
@@ -109,3 +111,4 @@ def enregistrer_resultat_relance(database, identifiant, niveau, etat) -> None:
             (etat, maintenant() if etat == "envoyee" else None,
              None if etat == "envoyee" else etat, identifiant, niveau),
         )
+        ajouter_evenement(connexion, "relance", identifiant, etat, f"niveau={niveau}")
