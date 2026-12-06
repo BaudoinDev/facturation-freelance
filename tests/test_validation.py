@@ -83,3 +83,14 @@ def test_accepte_une_facture_payee_apres_relance(ligne_base):
     assert not erreurs
     assert facture.niveau_relance == 2
     assert facture.taux_tva == Decimal("0")
+
+@pytest.mark.parametrize(("modifications", "colonne"), [
+    ({"date_prestation": "2026-12-06"}, "date_prestation"),
+    ({"date_prestation": "31/02/2026"}, "date_prestation"),
+    ({"client_siren": "12345"}, "client_siren"),
+    ({"client_tva": "TVA-invalide"}, "client_tva"),
+])
+def test_champs_facultatifs_du_pdf_sont_valides_si_renseignes(ligne_base, modifications, colonne):
+    facture, erreurs = valider_ligne(ligne_base | modifications, 2)
+    assert facture is None
+    assert colonne in {erreur.colonne for erreur in erreurs}

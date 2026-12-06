@@ -122,12 +122,39 @@ CONVERTISSEURS = {
 }
 
 
+def texte_optionnel(valeur: object) -> str | None:
+    return nettoyer(valeur) or None
+
+
+def siren_optionnel(valeur: object) -> str | None:
+    siren = texte_optionnel(valeur)
+    if siren is not None and not re.fullmatch(r"[0-9]{9}", siren):
+        raise ValueError("Le SIREN client doit contenir neuf chiffres (sans espaces).")
+    return siren
+
+
+def tva_optionnelle(valeur: object) -> str | None:
+    tva = texte_optionnel(valeur)
+    if tva is not None and not re.fullmatch(r"FR[A-Z0-9]{2}[0-9]{9}", tva):
+        raise ValueError("Identifiant de TVA français attendu : FR suivi de 11 caractères.")
+    return tva
+
+
+CONVERTISSEURS_OPTIONNELS = {
+    "date_prestation": date_optionnelle, "client_siren": siren_optionnel,
+    "client_tva": tva_optionnelle, "motif_tva_zero": texte_optionnel,
+}
+
+
 def verifier_dates(valeurs: dict, signaler) -> None:
     """Compare uniquement les champs dont la conversion a réussi."""
+    prestation = valeurs.get("date_prestation")
     emission = valeurs.get("date_emission")
     echeance = valeurs.get("date_echeance")
     paiement = valeurs.get("date_paiement")
     relance = valeurs.get("date_derniere_relance")
+    if prestation and emission and prestation > emission:
+        signaler("date_prestation", "La prestation ne peut pas suivre l'émission dans ce modèle sans acompte.")
     if emission and echeance and echeance < emission:
         signaler("date_echeance", "L'échéance ne peut pas précéder l'émission.")
     if emission and paiement and paiement < emission:
@@ -173,6 +200,12 @@ def valider_ligne(donnees: dict, numero: int) -> tuple[Facture | None, tuple[Err
             valeurs[colonne] = CONVERTISSEURS[colonne](donnees.get(colonne))
         except ValueError as erreur:
             signaler(colonne, str(erreur))
+    for colonne, convertir in CONVERTISSEURS_OPTIONNELS.items():
+        if colonne in donnees:
+            try:
+                valeurs[colonne] = convertir(donnees[colonne])
+            except ValueError as erreur:
+                signaler(colonne, str(erreur))
     verifier_dates(valeurs, signaler)
     verifier_paiement(valeurs, signaler)
     verifier_relance(valeurs, signaler)

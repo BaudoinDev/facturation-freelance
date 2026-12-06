@@ -1,0 +1,9 @@
+{
+  "marque": "FACTURATION FREELANCE",
+  "couleur_principale": "#18354A",
+  "couleur_accent": "#237F75",
+  "couleur_fond": "#F1F5F8",
+  "escompte": "Escompte pour paiement anticipé : néant.",
+  "penalites": "Pénalités de retard : trois fois le taux d'intérêt légal en vigueur, exigibles dès le lendemain de l'échéance, sans rappel préalable.",
+  "recouvrement": "Indemnité forfaitaire pour frais de recouvrement : 40 € en cas de retard de paiement (client professionnel)."
+}

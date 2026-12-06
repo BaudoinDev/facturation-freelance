@@ -5,6 +5,7 @@ from decimal import InvalidOperation
 from pathlib import Path
 
 from openpyxl import load_workbook
+from openpyxl.utils import get_column_letter
 from openpyxl.styles import Font, PatternFill
 
 from generer_demo import convertir_valeur
@@ -64,7 +65,7 @@ def main() -> None:
                 cellule.fill = PatternFill("solid", fgColor="FCE6DD")
                 cellule.font = Font(name="Calibri", size=11, color="9C2525", bold=True)
     feuille.delete_rows(len(lignes) + 2, feuille.max_row - len(lignes) - 1)
-    reference = f"A1:M{len(lignes) + 1}"
+    reference = f"A1:{get_column_letter(len(colonnes))}{len(lignes) + 1}"
     feuille.tables["FacturesDemo"].ref = reference
     feuille.tables["FacturesDemo"].autoFilter.ref = reference
     feuille.print_area = reference

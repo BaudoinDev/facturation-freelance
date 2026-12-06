@@ -29,6 +29,10 @@ class Facture:
     date_derniere_relance: date | None
     niveau_relance: int
     date_paiement: date | None
+    date_prestation: date | None = None
+    client_siren: str | None = None
+    client_tva: str | None = None
+    motif_tva_zero: str | None = None
 
 
 @dataclass(frozen=True)

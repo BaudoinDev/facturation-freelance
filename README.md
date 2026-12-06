@@ -3,8 +3,8 @@
 Projet de portfolio : transformer un tableur en factures PDF, simuler puis tester
 leur envoi, suivre les impayés et afficher un dashboard Streamlit.
 
-**Phase 1 — Étape 2 : lecture et validation prêtes pour validation.**
-Les PDF et emails seront réalisés après validation de cette étape.
+**Phase 2 — Étape 3 : génération PDF prête pour validation.**
+La lecture, la validation et les PDF sont implémentés. Les emails viennent ensuite.
 Le projet est autonome dans `C:\Mes Projets\Dev_web\facturation-freelance`.
 
 ## Installer avec une seule commande
@@ -34,7 +34,7 @@ un code de sortie non nul. Sous macOS/Linux, utiliser `python3 installer.py`.
 ## Valider l'étape 1
 
 1. Exécuter `python installer.py` depuis le dossier du projet.
-2. Vérifier le message « Classeur lisible : 18 factures, 13 colonnes ».
+2. Vérifier le message « Classeur lisible : 18 factures, 17 colonnes ».
 3. Ouvrir `data/factures_demo.xlsx` dans Excel ou LibreOffice.
 4. Consulter les onglets **Factures** et **Guide** ; filtrer la colonne `statut`.
 
@@ -103,7 +103,7 @@ La commande utilise le chemin fourni explicitement. Elle ne lit pas encore
 ### Règles appliquées
 
 - Les 13 colonnes attendues doivent être présentes et leurs noms uniques.
-  Les colonnes supplémentaires, par exemple `notes`, sont ignorées.
+  Les quatre champs PDF ci-dessous sont reconnus ; les autres colonnes supplémentaires sont ignorées.
 - Les coordonnées, la désignation et l'identifiant sont obligatoires.
   Le format des emails ASCII usuels est contrôlé, sans vérifier l'existence
   d'une boîte ou contacter de serveur.
@@ -144,6 +144,91 @@ Pour reconstruire volontairement les exemples invalides :
 .\.venv\Scripts\python.exe scripts/generer_demo_invalide.py
 ```
 
+## Générer une facture PDF - étape 3
+
+Un exemple déjà généré est disponible : [ouvrir la facture de démonstration](docs/exemples/facture-demo.pdf).
+
+Depuis le dossier du projet :
+
+```powershell
+.\.venv\Scripts\python.exe -m facturation generer data/factures_demo.xlsx --id DEMO-001
+```
+
+Le premier lancement crée `runtime/factures/FAC-2026-0001.pdf` et son attribution
+dans `runtime/facturation.sqlite3`. Pour cet exemple : **800,00 € HT + 160,00 € TVA
+= 960,00 € TTC**. Le CSV équivalent peut être utilisé avec la même commande.
+
+Relancer la commande réutilise le PDF, son numéro et ses octets. Si le fichier
+a disparu, il est recréé sous le même numéro. S'il a été modifié, ou si les données
+de facturation ont changé, le programme refuse de remplacer l'original.
+Un changement de statut ou de suivi du paiement ne réécrit pas le document.
+
+### Numérotation et calculs
+
+- La séquence est annuelle : `FAC-2026-0001`, `FAC-2026-0002`, puis
+  `FAC-2027-0001`. L'attribution est persistante et protégée contre les lancements simultanés.
+- Une nouvelle facture ne peut pas être antidatée avant la dernière facture
+  enregistrée. Pour importer un historique, commencer par les plus anciennes.
+- Un échec de rendu ne consomme pas de numéro. Le PDF est préparé temporairement
+  avant sa publication exclusive, sans écraser un fichier existant.
+- Le HT est conservé au centime ; la TVA est arrondie au centime avec `ROUND_HALF_UP`.
+  Le TTC correspond exactement au HT plus la TVA arrondie.
+- Le registre SQLite contient seulement les attributions et empreintes des PDF.
+  Le journal complet des actions reste prévu à l'étape 6.
+
+Ne pas supprimer le registre pour recommencer une numérotation. Les PDF et le
+registre générés restent locaux et ignorés par Git. Seul l'exemple fictif dans
+`docs/exemples/` est volontairement versionné pour la présentation du projet.
+
+### Données et configuration du PDF
+
+Les 13 colonnes initiales restent suffisantes pour la commande `verifier`.
+Quatre champs supplémentaires sont désormais reconnus :
+
+| Champ | Usage |
+| --- | --- |
+| `date_prestation` | Date effective de réalisation ; nécessaire au PDF et au plus tard à l'émission dans ce modèle sans acompte. |
+| `client_siren` | Identifiant client à neuf chiffres, conservé comme texte ; nécessaire au PDF. |
+| `client_tva` | Identifiant de TVA français du client lorsqu'il s'applique. |
+| `motif_tva_zero` | Motif explicite obligatoire pour produire un PDF avec TVA nulle. |
+
+Ces champs sont remplis avec des valeurs fictives dans les exemples, qui comptent
+maintenant 17 colonnes. Le taux zéro du jeu de démo est un cas pédagogique avec
+un motif fictif ; le programme ne déduit jamais une franchise de TVA d'un taux nul.
+
+Le PDF utilise `.env`, complété par les valeurs de `config.example.env` :
+identité, adresse, SIREN, TVA et email de l'émetteur, chemins du registre et des PDF.
+Les nouveaux réglages n'écrasent pas un `.env` existant.
+`ISSUER_LEGAL_NAME` distingue l'identité juridique du nom affiché ;
+`ISSUER_LOGO_PATH` accepte un logo PNG/JPEG. Sans fichier, le modèle dessine le
+monogramme de démonstration « FF ». Les chemins sont relatifs au fichier de configuration.
+
+`templates/facture/modele.json` contient les couleurs et les conditions de paiement.
+ReportLab fournit les polices embarquées, y compris les caractères français.
+Un autre fichier de configuration peut être donné avec `--config chemin/.env`.
+
+### Mentions et périmètre de la démonstration
+
+Le modèle représente une prestation de services B2B en France, avec une quantité
+de 1, sans acompte, remise ni bon de commande. Il affiche les identités, identifiants,
+dates, numéro, désignation, prix, TVA, totaux, échéance, escompte, pénalités de retard
+et indemnité forfaitaire de recouvrement.
+
+Le modèle est vérifié à partir des
+[mentions décrites par Service Public](https://www.service-public.gouv.fr/entreprendre/vosdroits/F31808)
+et des [règles sur les délais et pénalités](https://entreprendre.service-public.gouv.fr/vosdroits/F23211),
+consultées le 6 décembre 2026. Les identifiants sont volontairement invalides et
+les documents portent la mention **démonstration**. Cette version utilise uniquement
+`APP_ENV=demo` et ne certifie pas une conformité fiscale pour une entreprise réelle.
+
+La facturation électronique réglementaire nécessite davantage qu'un PDF ordinaire
+ou un email ; le dispositif et son périmètre sont décrits par
+[l'administration fiscale](https://www.impots.gouv.fr/professionnel/je-decouvre-la-facturation-electronique).
+La connexion à une plateforme agréée ne fait pas partie de ce démonstrateur.
+
+La génération ne modifie pas le statut du tableur et ne fait aucune connexion SMTP.
+Les emails seront implémentés à l'étape 4, après validation du PDF.
+
 ## Organisation
 
 ```text
@@ -155,9 +240,10 @@ facturation-freelance/
 │   ├── factures_invalides.csv  # Même exemple en CSV
 │   └── README.md              # Colonnes et scénarios
 ├── templates/
-│   ├── facture/              # Modèle PDF à l'étape 3
+│   ├── facture/              # Couleurs et mentions du PDF
 │   └── emails/               # Messages aux étapes 4 et 5
-├── src/facturation/           # Modèles, lecture, validation et commande
+├── src/facturation/           # Lecture, calculs, PDF et numérotation
+├── docs/exemples/             # PDF fictif consultable sur GitHub
 ├── app/                       # Dashboard à l'étape 7
 ├── tests/                     # Validation, import et commande utilisateur
 ├── scripts/
@@ -172,7 +258,7 @@ facturation-freelance/
 ```
 
 Les dossiers vides contiennent un `.gitkeep` pour être conservés par Git.
-`.venv/`, `.env`, `runtime/` (futurs PDF et base SQLite) et `data/local/`
+`.venv/`, `.env`, `runtime/` (PDF de travail et registre SQLite) et `data/local/`
 (futurs fichiers privés) sont ignorés par Git.
 
 ## Choix techniques
@@ -185,7 +271,8 @@ Les dossiers vides contiennent un `.gitkeep` pour être conservés par Git.
 | smtplib + email | Envoi SMTP et pièces jointes avec la bibliothèque standard. |
 | SQLite | Historique local dans un fichier, sans serveur à administrer. |
 | Streamlit | Dashboard Python adapté à une courte démonstration. |
-| pytest | Tests des validations, calculs, relances et protections contre les doublons. |
+| pytest | Tests des validations, calculs, PDF et protections contre les doublons. |
+| pypdf + pypdfium2 | Contrôle du texte et du rendu des PDF dans l'environnement de développement. |
 | python-dotenv | Configuration locale depuis `.env`. |
 
 Installation vérifiée sous Windows avec Python 3.14.7. Le premier téléchargement
@@ -203,7 +290,7 @@ Références : [environnements virtuels Python](https://docs.python.org/3/librar
 
 Une ligne représente une facture avec une prestation et un paiement intégral.
 Les paiements partiels et les avoirs sont hors de cette première version.
-Les montants seront calculés avec `Decimal` pour maîtriser les arrondis.
+Les montants sont calculés avec `Decimal` pour maîtriser les arrondis.
 
 `id_facture` est l'identifiant stable de la ligne source. Il est distinct du futur
 numéro chronologique `FAC-2026-0001`. SQLite deviendra la référence pour les envois
@@ -236,6 +323,5 @@ Une validation de ta part sépare chaque étape.
 | 4 — Vitrine | 7. Dashboard | Indicateurs, impayés et graphique mensuel actualisés après modification du tableur. |
 | 4 — Vitrine | 8. README et démo | Lancement en cinq minutes, captures et GIF/vidéo ; gain de temps chiffré avec méthode de mesure. |
 
-Les mentions françaises seront vérifiées sur des sources officielles à l'étape 3.
-Les validations sont couvertes par les tests. Les modèles PDF et email ainsi que
-le dashboard ne sont pas encore implémentés. Aucun gain de temps n'est chiffré avant d'avoir mesuré un scénario.
+La lecture, les calculs, le PDF et la numérotation sont couverts par les tests.
+Les emails, les relances, le journal complet et le dashboard restent à réaliser. Aucun gain de temps n'est chiffré avant d'avoir mesuré un scénario.

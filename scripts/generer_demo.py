@@ -16,7 +16,7 @@ RACINE = Path(__file__).resolve().parents[1]
 REFERENCE = date(2026, 12, 5)
 BLEU = "18354A"
 BLANC = "FFFFFF"
-DATES = {"date_emission", "date_echeance", "date_derniere_relance", "date_paiement"}
+DATES = {"date_emission", "date_echeance", "date_derniere_relance", "date_paiement", "date_prestation"}
 SCENARIOS = [
     ("DEMO-001", "À envoyer", "Pas de relance avant l'envoi initial."),
     ("DEMO-002", "Envoyée, échéance future", "Ne pas renvoyer la facture."),
@@ -85,7 +85,7 @@ def preparer_factures(classeur: Workbook) -> None:
     feuille.freeze_panes = "B2"
     feuille.sheet_view.showGridLines = False
     feuille.sheet_view.zoomScale = 85
-    largeurs = [16, 28, 36, 41, 42, 18, 15, 20, 20, 18, 26, 20, 20]
+    largeurs = [16, 28, 36, 41, 42, 18, 15, 20, 20, 18, 26, 20, 20, 22, 22, 25, 65]
     for index, largeur in enumerate(largeurs, start=1):
         feuille.column_dimensions[get_column_letter(index)].width = largeur
     for ligne in feuille.iter_rows(min_row=2):

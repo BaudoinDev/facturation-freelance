@@ -100,3 +100,21 @@ Aucun fichier source n'est modifié.
 La lecture accepte aussi les montants à virgule et les dates françaises
 `JJ/MM/AAAA`. Les exemples valides restent écrits avec le point décimal et
 les dates ISO pour faciliter leur lecture dans Git.
+
+## Champs PDF ajoutés à l'étape 3
+
+Les 13 colonnes initiales restent requises pour la validation. Les exemples
+incluent aussi les quatre colonnes ci-dessous ; les autres colonnes supplémentaires
+restent ignorées par le programme.
+
+| Colonne | Convention |
+| --- | --- |
+| `date_prestation` | Date réelle de réalisation. Dans le jeu fictif, elle a été choisie égale à la date d'émission. |
+| `client_siren` | Neuf chiffres stockés comme texte pour conserver les zéros initiaux. `000000000` est un marqueur fictif invalide. |
+| `client_tva` | Identifiant français lorsque nécessaire. `FR00000000000` est fictif. |
+| `motif_tva_zero` | Motif à afficher si la TVA est nulle ; le motif de DEMO-014 est explicitement pédagogique et fictif. |
+
+La lecture accepte les anciens fichiers sans ces colonnes. La commande de
+génération demande la date de prestation et le SIREN client, ainsi qu'un motif
+explicite pour une TVA nulle. Un champ facultatif renseigné est validé :
+date cohérente, SIREN à neuf chiffres et format français de TVA.

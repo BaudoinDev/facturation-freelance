@@ -1,13 +1,13 @@
-﻿id_facture;client;email;adresse;designation;montant_ht;taux_tva;date_emission;date_echeance;statut;date_derniere_relance;niveau_relance;date_paiement
-DEMO-001;Studio Nuage Démo;compta@studio-nuage.test;1 rue Fictive, 00000 Ville Démo;Création d'une identité visuelle;800.00;20;2026-12-05;2027-01-04;à_envoyer;;0;
-DEMO-002;Atelier Pixel Démo;adresse-sans-arobase.test;2 rue Fictive, 00000 Ville Démo;Développement d'une page web;1500.00;20;2026-11-20;2026-12-20;envoyée;;0;
-DEMO-003;Maison Écho Démo;compta@maison-echo.test;3 rue Fictive, 00000 Ville Démo;Rédaction de contenus;-50.00;20;2026-10-01;2026-10-31;payée;;0;2026-10-20
-DEMO-004;Collectif Lune Démo;compta@collectif-lune.test;4 rue Fictive, 00000 Ville Démo;Maintenance du site web;250.00;20;2026-11-02;2026-10-01;en_retard;;0;
-DEMO-005;Bureau Plume Démo;compta@bureau-plume.test;5 rue Fictive, 00000 Ville Démo;Audit de communication;900.00;20;2026-10-21;2026-11-20;annulée;2026-11-23;1;
-DEMO-006;Agence Brume Démo;compta@agence-brume.test;6 rue Fictive, 00000 Ville Démo;Intégration d'un catalogue;1200.00;20;31/02/2026;2026-11-05;en_retard;2026-11-20;2;
-DEMO-007;;compta@studio-rivage.test;7 rue Fictive, 00000 Ville Démo;Retouche de visuels;350.00;20;2026-11-02;2026-12-02;en_retard;2026-12-05;1;
-DEMO-008;Atelier Horizon Démo;compta@atelier-horizon.test;8 rue Fictive, 00000 Ville Démo;Conseil en organisation;700.00;20;2026-10-06;2026-11-05;payée;2026-11-20;2;
-DEMO-009;Collectif Aube Démo;compta@collectif-aube.test;9 rue Fictive, 00000 Ville Démo;Création d'une brochure;450.00;20;2026-10-06;2026-11-05;en_retard;2026-12-04;4;
-DEMO-010;Bureau Sillage Démo;abc@@atelier.test;10 rue Fictive, 00000 Ville Démo;Mise à jour de contenus;nan;120;2026-11-03;2026-12-03;en_retard;;0;
-DEMO-012;Studio Sauge Démo;compta@studio-sauge.test;11 rue Fictive, 00000 Ville Démo;Création de supports numériques;400.00;20;2026-10-31;2026-11-30;en_retard;;0;
-DEMO-012;Atelier Corail Démo;compta@atelier-corail.test;12 rue Fictive, 00000 Ville Démo;Accompagnement éditorial;1100.00;20;2026-10-16;2026-11-15;en_retard;2026-11-18;1;
+﻿id_facture;client;email;adresse;designation;montant_ht;taux_tva;date_emission;date_echeance;statut;date_derniere_relance;niveau_relance;date_paiement;date_prestation;client_siren;client_tva;motif_tva_zero
+DEMO-001;Studio Nuage Démo;compta@studio-nuage.test;1 rue Fictive, 00000 Ville Démo;Création d'une identité visuelle;800.00;20;2026-12-05;2027-01-04;à_envoyer;;0;;2026-12-05;000000000;FR00000000000;
+DEMO-002;Atelier Pixel Démo;adresse-sans-arobase.test;2 rue Fictive, 00000 Ville Démo;Développement d'une page web;1500.00;20;2026-11-20;2026-12-20;envoyée;;0;;2026-11-20;000000000;FR00000000000;
+DEMO-003;Maison Écho Démo;compta@maison-echo.test;3 rue Fictive, 00000 Ville Démo;Rédaction de contenus;-50.00;20;2026-10-01;2026-10-31;payée;;0;2026-10-20;2026-10-01;000000000;FR00000000000;
+DEMO-004;Collectif Lune Démo;compta@collectif-lune.test;4 rue Fictive, 00000 Ville Démo;Maintenance du site web;250.00;20;2026-11-02;2026-10-01;en_retard;;0;;2026-11-02;000000000;FR00000000000;
+DEMO-005;Bureau Plume Démo;compta@bureau-plume.test;5 rue Fictive, 00000 Ville Démo;Audit de communication;900.00;20;2026-10-21;2026-11-20;annulée;2026-11-23;1;;2026-10-21;000000000;FR00000000000;
+DEMO-006;Agence Brume Démo;compta@agence-brume.test;6 rue Fictive, 00000 Ville Démo;Intégration d'un catalogue;1200.00;20;31/02/2026;2026-11-05;en_retard;2026-11-20;2;;2026-10-06;000000000;FR00000000000;
+DEMO-007;;compta@studio-rivage.test;7 rue Fictive, 00000 Ville Démo;Retouche de visuels;350.00;20;2026-11-02;2026-12-02;en_retard;2026-12-05;1;;2026-11-02;000000000;FR00000000000;
+DEMO-008;Atelier Horizon Démo;compta@atelier-horizon.test;8 rue Fictive, 00000 Ville Démo;Conseil en organisation;700.00;20;2026-10-06;2026-11-05;payée;2026-11-20;2;;2026-10-06;000000000;FR00000000000;
+DEMO-009;Collectif Aube Démo;compta@collectif-aube.test;9 rue Fictive, 00000 Ville Démo;Création d'une brochure;450.00;20;2026-10-06;2026-11-05;en_retard;2026-12-04;4;;2026-10-06;000000000;FR00000000000;
+DEMO-010;Bureau Sillage Démo;abc@@atelier.test;10 rue Fictive, 00000 Ville Démo;Mise à jour de contenus;nan;120;2026-11-03;2026-12-03;en_retard;;0;;2026-11-03;000000000;FR00000000000;
+DEMO-012;Studio Sauge Démo;compta@studio-sauge.test;11 rue Fictive, 00000 Ville Démo;Création de supports numériques;400.00;20;2026-10-31;2026-11-30;en_retard;;0;;2026-10-31;000000000;FR00000000000;
+DEMO-012;Atelier Corail Démo;compta@atelier-corail.test;12 rue Fictive, 00000 Ville Démo;Accompagnement éditorial;1100.00;20;2026-10-16;2026-11-15;en_retard;2026-11-18;1;;2026-10-16;000000000;FR00000000000;
